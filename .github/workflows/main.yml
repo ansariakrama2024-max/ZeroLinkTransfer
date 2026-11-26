@@ -1,0 +1,49 @@
+name: Build ZeroLinkTransfer APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
+
+      - name: Extract Android project
+        run: |
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Project ZIP not found"
+            exit 1
+          fi
+          mkdir project
+          unzip -o "$ZIP" -d project
+          find project -name settings.gradle -exec dirname {} \; | head -n 1 > project_path.txt
+
+      - name: Build APK
+        run: |
+          PROJECT=$(cat project_path.txt)
+          cd "$PROJECT"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZeroLinkTransfer-APK
+          path: project/**/build/outputs/apk/debug/*.apk
